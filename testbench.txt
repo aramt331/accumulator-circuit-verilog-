@@ -1,0 +1,57 @@
+testbench 
+module tb_accumulator;
+  reg clk, reset, sub, sel0, sel1;
+  reg [3:0] B;
+  wire [3:0] ACC;
+
+  // Instantiate the DUT (device under test)
+  accumelator dut(
+    .clk(clk),
+    .reset(reset),
+    .B(B),
+    .sub(sub),
+    .sel0(sel0),
+    .sel1(sel1),
+    .ACC(ACC)
+  );
+
+  // Clock generator: toggle every 5 time units → period = 10
+  initial clk = 0;
+  always #5 clk = ~clk;
+
+  // Stimulus
+  initial begin
+    $dumpfile("dump.vcd");
+    $dumpvars(0, tb_accumulator);
+
+    // Initial values
+    reset = 1; sub = 0; sel0 = 0; sel1 = 0; B = 4'b0000;
+    #12 reset = 0;          // release reset after first edge
+
+    // Test 1: Load 0011 by clearing then adding
+    B = 4'b0011; sel0 = 0; sel1 = 0;   // sel=00 → ADD
+    #10;                                // ACC ← 0 + 3 = 3
+
+    // Test 2: Add 0010
+    B = 4'b0010;
+    #10;                                // ACC ← 3 + 2 = 5
+
+    // Test 3: Hold (sel=01)
+    sel0 = 1; sel1 = 0;
+    #10;                                // ACC stays 5
+
+    // Test 4: Subtract 0001
+    sel0 = 0; sel1 = 0; B = 4'b0001; sub = 1;
+    #10;                                // ACC ← 5 - 1 = 4
+
+    // Test 5: Preset to 1111 (sel=11)
+    sub = 0; sel0 = 1; sel1 = 1;
+    #10;                                // ACC ← 1111
+
+    // Test 6: Clear (sel=10)
+    sel0 = 0; sel1 = 1;
+    #10;                                // ACC ← 0000
+
+    $finish;
+  end
+endmodule
